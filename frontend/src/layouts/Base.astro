@@ -1,0 +1,84 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { PUBLIC_API_URL, siteBase, type Site } from '../lib/api';
+import '../styles/global.css';
+
+interface Props {
+  site: Site;
+  title?: string;
+  description?: string;
+  image?: string | null;
+  overlayHeader?: boolean;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  noindex?: boolean;
+}
+const { site, title, description, image, overlayHeader = false, jsonLd, noindex = false } = Astro.props;
+const seo = site.settings.seo;
+const b = site.settings.business;
+const fullTitle = title ? `${title} | Keystone Motor Sales, Ringwood` : seo.title;
+const desc = description || seo.description;
+const base = siteBase(Astro.site, Astro.url);
+const canonical = new URL(Astro.url.pathname, base).href;
+const ogImage = image || seo.og_image?.lg || site.settings.home.hero_image?.lg || new URL('/keystone-logo.png', base).href;
+
+const dealer = {
+  '@context': 'https://schema.org',
+  '@type': 'AutoDealer',
+  name: b.name,
+  url: base,
+  telephone: b.phone || undefined,
+  email: b.email || undefined,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: [b.address_line_1, b.address_line_2].filter(Boolean).join(', ') || undefined,
+    addressLocality: b.town,
+    addressRegion: b.county,
+    postalCode: b.postcode || undefined,
+    addressCountry: 'GB',
+  },
+  sameAs: [b.facebook_url, b.instagram_url].filter(Boolean),
+};
+const ld = [dealer, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [])];
+---
+<!doctype html>
+<html lang="en-GB" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={desc} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Keystone Motor Sales" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b0b0c" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <script is:inline>document.documentElement.classList.replace('no-js', 'js');</script>
+    <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+    <ClientRouter />
+  </head>
+  <body data-api={PUBLIC_API_URL}>
+    <a href="#main" class="skip">Skip to content</a>
+    <Header site={site} overlay={overlayHeader} />
+    <main id="main" transition:animate="fade">
+      <slot />
+    </main>
+    <Footer site={site} />
+    <script>
+      import '../scripts/motion';
+      import '../scripts/forms';
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  .skip { position: absolute; left: 12px; top: -60px; z-index: 100; background: var(--gold); color: var(--black); padding: 10px 16px; border-radius: 4px; font-weight: 700; }
+  .skip:focus { top: 12px; }
+</style>

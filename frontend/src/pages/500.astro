@@ -1,0 +1,20 @@
+---
+// Shown if the website can't reach the admin system. Deliberately has no API calls.
+import '../styles/global.css';
+---
+<!doctype html>
+<html lang="en-GB">
+  <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Keystone Motor Sales</title><meta name="robots" content="noindex" /><link rel="icon" href="/favicon.png" /></head>
+  <body>
+    <main class="wrap err">
+      <img src="/keystone-logo.png" alt="Keystone Motor Sales Ltd" width="320" />
+      <h1 class="display h2">We'll be back in a moment</h1>
+      <p class="lede">The website is having a short break. Please try again in a minute.</p>
+      <a href="/" class="btn btn--gold">Try again</a>
+    </main>
+  </body>
+</html>
+<style>
+  .err { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 22px; }
+  img { width: 320px; height: auto; margin-bottom: 24px; }
+</style>

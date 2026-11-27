@@ -1,0 +1,104 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import { getSite } from '../lib/api';
+
+const site = await getSite();
+const b = site.settings.business;
+const subject = Astro.url.searchParams.get('subject') ?? '';
+const subjects = ['A car in the showroom', 'Finding a specific car', 'Selling my car', 'Part exchange', 'Warranty', 'Something else'];
+const pre = subject === 'Car search' ? 'Finding a specific car' : '';
+const cards = [
+  b.phone && { icon: 'phone', label: 'Phone', value: b.phone, href: b.phone_href },
+  b.email && { icon: 'mail', label: 'Email', value: b.email, href: `mailto:${b.email}` },
+  b.facebook_url && { icon: 'facebook', label: 'Facebook', value: 'Message us', href: b.facebook_url, ext: true },
+  b.instagram_url && { icon: 'instagram', label: 'Instagram', value: 'Follow us', href: b.instagram_url, ext: true },
+].filter(Boolean) as { icon: string; label: string; value: string; href: string; ext?: boolean }[];
+---
+<Base site={site} title="Contact us" description={`Get in touch with Keystone Motor Sales in ${b.town}, ${b.county}. Call, email, message us on Facebook or Instagram, or pop in.`}>
+  <PageHero eyebrow="Contact us" title="Get in touch">
+    <p class="lede">Questions about a car, booking a viewing or getting a price for yours? Call, message or pop in.</p>
+  </PageHero>
+
+  {cards.length > 0 && (
+    <section class="wrap cards">
+      {cards.map((c, i) => (
+        <a href={c.href} class="panel card" target={c.ext ? '_blank' : undefined} rel={c.ext ? 'noopener' : undefined} data-reveal style={`--i:${i}`}>
+          <Icon name={c.icon} size={26} />
+          <span class="label">{c.label}</span>
+          <span class="value">{c.value}</span>
+        </a>
+      ))}
+    </section>
+  )}
+
+  <section class="wrap main">
+    <form class="panel form" data-api-form="/enquiries" data-success="Thanks for your message. We'll get back to you shortly.">
+      <h2 class="display h3 full">Send us a message</h2>
+      <input type="hidden" name="type" value="contact" />
+      <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+      <label class="field">Name<input name="name" class="input" required autocomplete="name" /></label>
+      <label class="field">Phone<input name="phone" class="input" type="tel" autocomplete="tel" /></label>
+      <label class="field">Email<input name="email" class="input" type="email" autocomplete="email" /></label>
+      <label class="field">Enquiry about
+        <select name="subject" class="input">{subjects.map((s) => <option selected={s === pre}>{s}</option>)}</select>
+      </label>
+      <label class="field full">Message<textarea name="message" class="input" rows="5" required></textarea></label>
+      <div class="full foot">
+        <button type="submit" class="btn btn--gold">Send message</button>
+        <p class="muted">Leave a phone number or email so we can reply.</p>
+      </div>
+      <div class="form-status full" data-status></div>
+    </form>
+
+    <div class="side">
+      <div class="map">
+        {b.maps_embed_url ? (
+          <iframe src={b.maps_embed_url} title={`Map showing ${b.name}`} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        ) : (
+          <div class="map-ph"><Icon name="pin" size={36} /><span>{b.town}, {b.county}</span></div>
+        )}
+      </div>
+      <div class="panel info">
+        <div>
+          <h2 class="h">Address</h2>
+          <address>{b.name}<br />{[b.address_line_1, b.address_line_2].filter(Boolean).join(', ')}{(b.address_line_1 || b.address_line_2) && <br />}{b.town}, {b.county}{b.postcode && `, ${b.postcode}`}</address>
+        </div>
+        <div class="hours-wrap">
+          <h2 class="h">Opening hours</h2>
+          <dl class="hours">{b.opening_hours.map((r) => (<><dt>{r.days}</dt><dd>{r.hours || '—'}</dd></>))}</dl>
+        </div>
+        {(b.maps_link || b.address_full) && (
+          <a class="link-arrow" target="_blank" rel="noopener" href={b.maps_link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${b.name} ${b.address_full}`)}`}>Get directions <Icon name="arrow" size={16} /></a>
+        )}
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding-top: 56px; }
+  .card { padding: 26px; display: flex; flex-direction: column; gap: 8px; color: var(--gold); transition: border-color 0.3s, transform 0.5s var(--ease-out); }
+  .card:hover { border-color: var(--gold); transform: translateY(-3px); color: var(--gold); }
+  .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; margin-top: 6px; }
+  .value { color: var(--silver); font-weight: 700; font-size: 18px; overflow-wrap: anywhere; }
+  .main { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; padding-block: 32px clamp(64px, 9vw, 104px); }
+  .form { padding: clamp(24px, 3.5vw, 40px); display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-content: start; }
+  .full { grid-column: 1 / -1; }
+  .foot { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  .foot p { margin: 0; font-size: 14px; }
+  .side { display: flex; flex-direction: column; gap: 16px; }
+  .map { flex: 1; min-height: 300px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+  .map iframe { width: 100%; height: 100%; min-height: 300px; border: 0; filter: grayscale(1) invert(0.92) contrast(0.9); }
+  .map-ph { height: 100%; min-height: 300px; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; color: var(--gold); background: var(--panel-2); }
+  .map-ph span { color: var(--muted); }
+  .info { padding: 28px; display: flex; flex-direction: column; gap: 18px; }
+  .h { margin: 0 0 8px; font-size: 13px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.1em; }
+  address { font-style: normal; line-height: 1.6; }
+  .hours-wrap { border-top: 1px solid var(--line); padding-top: 16px; }
+  .hours { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin: 0; color: var(--steel); }
+  .hours dd { margin: 0; }
+  @media (max-width: 900px) { .main { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .form { grid-template-columns: 1fr; } }
+</style>

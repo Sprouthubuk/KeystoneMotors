@@ -1,0 +1,153 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { getSite } from '../lib/api';
+
+const site = await getSite();
+const { sell, business: b } = site.settings;
+const q = Astro.url.searchParams;
+const reg = (q.get('reg') ?? '').toUpperCase().slice(0, 9);
+const mileage = (q.get('mileage') ?? '').slice(0, 12);
+const mode = q.get('mode') === 'part_exchange' ? 'part_exchange' : 'sell';
+---
+<Base site={site} title="Sell your car or part exchange" description="Sell your car to Keystone Motor Sales in Ringwood for a fair price, or part exchange it against any car in our showroom.">
+  <section class="band">
+    <div class="wrap hero">
+      <div class="copy">
+        <div class="eyebrow"><span class="bar"></span>Sell or part exchange</div>
+        <h1 class="display h1">
+          <span class="line"><span>{sell.heading}</span></span>
+          <span class="line gold"><span>{sell.heading_highlight}</span></span>
+        </h1>
+        <p class="lede">{sell.text}</p>
+        {sell.points?.length > 0 && <ul class="ticks">{sell.points.map((p) => <li>{p}</li>)}</ul>}
+      </div>
+
+      <form class="panel form" data-api-form="/valuations" data-sell enctype="multipart/form-data"
+        data-success="Thanks, we've got your car's details. We'll be in touch with a price shortly.">
+        <fieldset class="mode">
+          <legend>I'd like to…</legend>
+          <label><input type="radio" name="mode" value="sell" checked={mode === 'sell'} /><span>Sell my car</span></label>
+          <label><input type="radio" name="mode" value="part_exchange" checked={mode === 'part_exchange'} /><span>Part exchange</span></label>
+        </fieldset>
+        <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+        <label class="field">Registration
+          <input name="registration" class="plate" placeholder="AB12 CDE" value={reg} required maxlength="9" autocomplete="off" />
+        </label>
+        <div class="two">
+          <label class="field">Mileage<input name="mileage" class="input" inputmode="numeric" placeholder="e.g. 42,000" value={mileage} required /></label>
+          <label class="field">Service history
+            <select name="service_history" class="input">
+              <option>Full</option><option>Part</option><option>None</option><option>Not sure</option>
+            </select>
+          </label>
+        </div>
+        <div class="three">
+          <label class="field">Name<input name="name" class="input" required autocomplete="name" /></label>
+          <label class="field">Phone<input name="phone" class="input" type="tel" autocomplete="tel" /></label>
+          <label class="field">Email<input name="email" class="input" type="email" autocomplete="email" /></label>
+        </div>
+        <label class="field" data-px hidden={mode !== 'part_exchange'}>Which car are you interested in?
+          <input name="interested_in" class="input" placeholder="e.g. Ford Kuga, or 'not sure yet'" />
+        </label>
+        <label class="field">Condition, marks or known faults<textarea name="message" class="input" rows="3"></textarea></label>
+        <label class="upload" data-drop>
+          <Icon name="camera" size={26} />
+          <span><strong>Add photos</strong> (optional): front, back, sides, interior and the mileage on the dashboard. Up to 10.</span>
+          <input type="file" name="photos[]" accept="image/*" multiple data-files />
+        </label>
+        <ul class="previews" data-previews></ul>
+        <button type="submit" class="btn btn--gold btn--block" data-cta>{mode === 'part_exchange' ? 'Get my part exchange price' : 'Get my valuation'}</button>
+        <div class="form-status" data-status></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <h2 class="display h2 center">How it works</h2>
+    <ol class="steps">
+      <li class="panel" data-reveal style="--i:0"><span class="display n">1</span><h3>Tell us about your car</h3><p>Fill in the form with your reg, mileage and a few details. Photos help us give a more accurate price.</p></li>
+      <li class="panel" data-reveal style="--i:1"><span class="display n">2</span><h3>We'll give you a price</h3><p>We'll come back to you with a fair offer and arrange a quick look at the car in {b.town}.</p></li>
+      <li class="panel" data-reveal style="--i:2"><span class="display n">3</span><h3>Get paid, or upgrade</h3><p>Take the money, or put the value straight towards your next car from our showroom.</p></li>
+    </ol>
+  </section>
+
+  <section class="wrap talk-wrap">
+    <div class="panel talk">
+      <div>
+        <h2 class="display h3">Rather talk it through?</h2>
+        <p>Give us a call or drop us a message on Facebook or Instagram.</p>
+      </div>
+      {b.phone ? <a href={b.phone_href} class="btn btn--gold"><Icon name="phone" size={18} /> Call {b.phone}</a> : <a href="/contact" class="btn btn--gold">Contact us</a>}
+    </div>
+  </section>
+</Base>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const form = document.querySelector<HTMLFormElement>('[data-sell]');
+    if (!form) return;
+    const px = form.querySelector<HTMLElement>('[data-px]')!;
+    const cta = form.querySelector<HTMLElement>('[data-cta]')!;
+    const sync = () => {
+      const isPx = (form.querySelector('input[name="mode"]:checked') as HTMLInputElement)?.value === 'part_exchange';
+      px.hidden = !isPx;
+      cta.textContent = isPx ? 'Get my part exchange price' : 'Get my valuation';
+    };
+    form.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener('change', sync));
+
+    const input = form.querySelector<HTMLInputElement>('[data-files]')!;
+    const list = form.querySelector<HTMLUListElement>('[data-previews]')!;
+    const render = () => {
+      list.replaceChildren(...[...(input.files ?? [])].slice(0, 10).map((f) => {
+        const li = document.createElement('li');
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(f);
+        img.alt = f.name;
+        li.append(img);
+        return li;
+      }));
+    };
+    input.addEventListener('change', render);
+    form.addEventListener('form:sent', () => { list.replaceChildren(); sync(); });
+  });
+</script>
+
+<style>
+  .hero { display: grid; grid-template-columns: 1fr 1.05fr; gap: 56px; align-items: start; padding-block: clamp(56px, 7vw, 88px); }
+  .copy { display: flex; flex-direction: column; gap: 22px; position: sticky; top: 140px; }
+  .line { display: block; overflow: hidden; padding-right: 0.12em; }
+  .line > span { display: inline-block; animation: wipe 1s var(--ease-out) both; }
+  .line + .line > span { animation-delay: 0.12s; }
+  @keyframes wipe { from { transform: translateY(105%) skewY(4deg); } }
+  .form { padding: clamp(22px, 3vw, 34px); display: flex; flex-direction: column; gap: 16px; }
+  .mode { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mode legend { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+  .mode label { position: relative; }
+  .mode input { position: absolute; opacity: 0; inset: 0; }
+  .mode span { display: grid; place-items: center; min-height: 52px; border: 2px solid var(--line-2); border-radius: 4px; background: var(--ink); color: var(--steel); font-weight: 600; cursor: pointer; transition: border-color 0.3s, background-color 0.3s, color 0.3s; }
+  .mode input:checked + span { border-color: var(--gold); background: #2a2414; color: var(--silver); font-weight: 700; }
+  .mode input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  [hidden] { display: none !important; }
+  .upload { position: relative; display: flex; align-items: center; gap: 14px; border: 1px dashed #45454c; border-radius: 4px; padding: 16px; font-size: 14px; color: var(--steel); cursor: pointer; transition: border-color 0.3s; }
+  .upload:hover, .upload:focus-within { border-color: var(--gold); }
+  .upload :global(svg) { color: var(--gold); flex: none; }
+  .upload strong { color: var(--silver); }
+  .upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .previews { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+  .previews:empty { display: none; }
+  .previews :global(img) { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
+  .center { text-align: center; margin-bottom: 36px; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .steps li { padding: 32px; display: flex; flex-direction: column; gap: 10px; }
+  .steps .n { font-size: 52px; color: var(--gold); }
+  .steps h3 { margin: 0; font-size: 20px; }
+  .steps p { margin: 0; color: var(--muted); }
+  .talk-wrap { padding-bottom: clamp(64px, 9vw, 104px); }
+  .talk { padding: 36px 40px; display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-between; }
+  .talk p { margin: 8px 0 0; color: var(--steel); }
+  @media (max-width: 1000px) { .hero { grid-template-columns: 1fr; } .copy { position: static; } .steps { grid-template-columns: 1fr; } }
+  @media (max-width: 600px) { .three, .two { grid-template-columns: 1fr; } }
+</style>

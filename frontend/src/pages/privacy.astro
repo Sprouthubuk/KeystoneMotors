@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import { getSite } from '../lib/api';
+const site = await getSite();
+const b = site.settings.business;
+---
+<Base site={site} title="Privacy policy">
+  <PageHero eyebrow="Legal" title="Privacy policy" />
+  <section class="wrap section prose">
+    <p>{b.name} only collects the details you choose to send us through this website: your name, phone number, email address, your message, and for valuations your car's registration, mileage and any photos you upload.</p>
+    <p>We use these details to reply to your enquiry and, if you go ahead, to arrange a viewing, valuation or sale. We don't sell or share your details with anyone for marketing.</p>
+    <p>Enquiries are kept for as long as we need them to deal with your request and meet our legal and accounting obligations, then deleted.</p>
+    <p>You can ask to see, correct or delete the details we hold about you at any time{b.email ? <> by emailing <a href={`mailto:${b.email}`}>{b.email}</a></> : ''}.</p>
+    <p>This website doesn't use advertising or tracking cookies.</p>
+  </section>
+</Base>
+<style>
+  .prose { max-width: 72ch; color: var(--steel); font-size: 17px; line-height: 1.75; }
+  .prose p { margin: 0 0 1.1em; }
+</style>

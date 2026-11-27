@@ -1,0 +1,34 @@
+---
+interface Props { eyebrow: string; title: string; highlight?: string; crumbs?: { href?: string; label: string }[] }
+const { eyebrow, title, highlight, crumbs } = Astro.props;
+---
+<section class="page-hero band">
+  <div class="wrap page-hero__inner">
+    {crumbs && (
+      <nav aria-label="Breadcrumb" class="crumbs">
+        {crumbs.map((c, i) => (<>{i > 0 && <span aria-hidden="true">/</span>}{c.href ? <a href={c.href}>{c.label}</a> : <span aria-current="page">{c.label}</span>}</>))}
+      </nav>
+    )}
+    <div class="eyebrow"><span class="bar"></span>{eyebrow}</div>
+    <h1 class="display h1">
+      <span class="line"><span>{title}</span></span>
+      {highlight && <span class="line gold"><span>{highlight}</span></span>}
+    </h1>
+    <slot />
+  </div>
+</section>
+
+<style>
+  .page-hero__inner { padding-block: clamp(56px, 7vw, 88px); display: flex; flex-direction: column; gap: 20px; }
+  .crumbs { font-size: 13px; color: var(--dim); display: flex; gap: 8px; }
+  .crumbs a { color: var(--muted); }
+  .h1 { max-width: 16ch; }
+  /* Lines wipe in along the same slant as the logo lettering. */
+  .line { display: block; overflow: hidden; padding-right: 0.12em; }
+  .line > span { display: inline-block; animation: wipe 1s var(--ease-out) both; }
+  .line + .line > span { animation-delay: 0.12s; }
+  @keyframes wipe {
+    from { transform: translateY(105%) skewY(4deg); clip-path: polygon(0 0, 0 0, -20% 100%, -20% 100%); }
+    to { transform: none; clip-path: polygon(0 0, 120% 0, 100% 100%, -20% 100%); }
+  }
+</style>

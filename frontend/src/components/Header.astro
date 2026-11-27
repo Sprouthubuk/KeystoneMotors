@@ -1,0 +1,136 @@
+---
+import Icon from './Icon.astro';
+import type { Site } from '../lib/api';
+interface Props { site: Site; overlay?: boolean }
+const { site, overlay = false } = Astro.props;
+const b = site.settings.business;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const nav = [
+  { href: '/', label: 'Home' },
+  { href: '/showroom', label: 'Showroom' },
+  { href: '/sell-your-car', label: 'Sell / Part Ex' },
+  { href: '/warranty', label: 'Warranty' },
+  { href: '/about', label: 'About Us' },
+  { href: '/contact', label: 'Contact' },
+];
+const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+---
+<header class:list={['site-header', { overlay }]} data-header transition:persist="site-header" transition:animate="none">
+  <div class="topbar">
+    <div class="wrap topbar__inner">
+      <div class="topbar__group">
+        <span><Icon name="pin" size={14} /> {b.town}, {b.county}</span>
+        {b.hours_summary && <span class="hide-sm"><Icon name="clock" size={14} /> {b.hours_summary}</span>}
+      </div>
+      <div class="topbar__group">
+        {b.phone && <a href={b.phone_href} class="topbar__phone">{b.phone}</a>}
+        {b.email && <a href={`mailto:${b.email}`} class="hide-sm">{b.email}</a>}
+        {b.facebook_url && <a href={b.facebook_url} aria-label="Facebook" target="_blank" rel="noopener"><Icon name="facebook" size={16} /></a>}
+        {b.instagram_url && <a href={b.instagram_url} aria-label="Instagram" target="_blank" rel="noopener"><Icon name="instagram" size={16} /></a>}
+      </div>
+    </div>
+  </div>
+  <div class="wrap mainbar">
+    <a href="/" class="brand" aria-label="Keystone Motor Sales home">
+      <img src="/keystone-logo.png" alt="Keystone Motor Sales Ltd" width="784" height="146" />
+    </a>
+    <nav aria-label="Main" class="nav" id="site-nav">
+      {nav.map((n) => (
+        <a href={n.href} class:list={['nav__link', { 'is-active': isActive(n.href) }]} aria-current={isActive(n.href) ? 'page' : undefined}>
+          {n.label}
+        </a>
+      ))}
+      <a href="/sell-your-car" class="btn btn--gold nav__cta">Value my car</a>
+    </nav>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" data-menu>
+      <span class="sr-only">Menu</span>
+      <Icon name="menu" size={26} class="i-open" />
+      <Icon name="close" size={26} class="i-close" />
+    </button>
+  </div>
+</header>
+
+<script>
+  function bindMenu() {
+    const h = document.querySelector<HTMLElement>('[data-header]');
+    const btn = h?.querySelector<HTMLButtonElement>('[data-menu]');
+    if (!h || !btn || btn.dataset.bound) return;
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', () => {
+      const open = !h.classList.contains('menu-open');
+      h.classList.toggle('menu-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      document.documentElement.style.overflow = open ? 'hidden' : '';
+    });
+  }
+  function syncActive() {
+    const h = document.querySelector<HTMLElement>('[data-header]');
+    if (!h) return;
+    h.classList.remove('menu-open');
+    h.querySelector('[data-menu]')?.setAttribute('aria-expanded', 'false');
+    document.documentElement.style.overflow = '';
+    const path = location.pathname.replace(/\/$/, '') || '/';
+    h.querySelectorAll<HTMLAnchorElement>('.nav__link').forEach((a) => {
+      const href = a.getAttribute('href')!;
+      const on = href === '/' ? path === '/' : path.startsWith(href);
+      a.classList.toggle('is-active', on);
+      on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+    });
+    h.classList.toggle('overlay', !!document.querySelector('[data-hero-overlay]'));
+  }
+  document.addEventListener('astro:page-load', () => { bindMenu(); syncActive(); });
+</script>
+
+<style>
+  .site-header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(10, 10, 11, 0.92);
+    backdrop-filter: blur(14px) saturate(140%);
+    border-bottom: 1px solid var(--line);
+    transition: transform 0.5s var(--ease-out), background-color 0.4s, border-color 0.4s;
+  }
+  .site-header.overlay { position: fixed; inset: 0 0 auto 0; background: transparent; backdrop-filter: none; border-color: transparent; }
+  .site-header.overlay.is-scrolled, .site-header.overlay.menu-open { background: rgba(10, 10, 11, 0.92); backdrop-filter: blur(14px) saturate(140%); border-color: var(--line); }
+  .site-header.is-hidden { transform: translateY(-100%); }
+
+  .topbar { border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-size: 13px; color: var(--muted); }
+  .topbar__inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; padding-block: 8px; }
+  .topbar__group { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; }
+  .topbar__group span { display: inline-flex; align-items: center; gap: 6px; }
+  .topbar a { color: var(--muted); display: inline-flex; }
+  .topbar a:hover { color: var(--silver); }
+  .topbar .topbar__phone { color: var(--silver); font-weight: 600; }
+
+  .mainbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-block: 14px; }
+  .brand img { height: 46px; width: auto; }
+  .nav { display: flex; align-items: center; gap: 30px; }
+  .nav__link { position: relative; color: #e4e4e7; font-size: 15px; font-weight: 500; padding-block: 12px; }
+  .nav__link::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 4px; height: 2px; background: var(--gold);
+    transform: scaleX(0) skewX(var(--skew)); transform-origin: left; transition: transform 0.45s var(--ease-out);
+  }
+  .nav__link:hover { color: var(--silver); }
+  .nav__link:hover::after, .nav__link.is-active::after { transform: scaleX(1) skewX(var(--skew)); }
+  .nav__link.is-active { color: var(--gold); font-weight: 600; }
+  .nav__cta { min-height: 46px; padding: 12px 20px; }
+  .menu-btn { display: none; background: none; border: 0; color: var(--silver); width: 48px; height: 48px; align-items: center; justify-content: center; cursor: pointer; }
+  .menu-btn :global(.i-close) { display: none; }
+
+  @media (max-width: 1080px) {
+    .hide-sm { display: none !important; }
+    .menu-btn { display: inline-flex; }
+    .brand img { height: 38px; }
+    .nav {
+      position: fixed; inset: 100% 0 auto 0; height: calc(100dvh - 100%); flex-direction: column; align-items: stretch; gap: 0;
+      padding: 16px var(--gutter) 32px; background: var(--black); border-top: 1px solid var(--line);
+      opacity: 0; visibility: hidden; transform: translateY(-12px); transition: opacity 0.35s, transform 0.5s var(--ease-out), visibility 0.35s;
+      overflow-y: auto;
+    }
+    .nav__link { font-family: var(--display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 30px; padding-block: 14px; border-bottom: 1px solid var(--line); }
+    .nav__link::after { display: none; }
+    .nav__cta { margin-top: 24px; }
+    .menu-open .nav { opacity: 1; visibility: visible; transform: none; }
+    .menu-open .menu-btn :global(.i-close) { display: block; }
+    .menu-open .menu-btn :global(.i-open) { display: none; }
+  }
+</style>

@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import { getSite } from '../lib/api';
+const site = await getSite();
+Astro.response.status = 404;
+---
+<Base site={site} title="Page not found" noindex>
+  <section class="wrap nf">
+    <p class="display code">404</p>
+    <h1 class="display h2">This page has driven off</h1>
+    <p class="lede">The car may have been sold, or the link is out of date.</p>
+    <div class="cta">
+      <a href="/showroom" class="btn btn--gold">See cars for sale</a>
+      <a href="/" class="btn btn--ghost">Go to the home page</a>
+    </div>
+  </section>
+</Base>
+<style>
+  .nf { min-height: 60vh; display: flex; flex-direction: column; justify-content: center; gap: 20px; padding-block: 96px; }
+  .code { font-size: clamp(96px, 16vw, 200px); color: var(--gold); line-height: 0.85; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+</style>

@@ -1,0 +1,148 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import CarCard from '../../components/CarCard.astro';
+import { getSite, getCars } from '../../lib/api';
+import { money } from '../../lib/format';
+
+const q = Astro.url.searchParams;
+const f = {
+  make: q.get('make') ?? '',
+  transmission: q.get('transmission') ?? '',
+  fuel_type: q.get('fuel_type') ?? '',
+  max_price: q.get('max_price') ?? '',
+  sort: q.get('sort') ?? 'newest',
+  page: q.get('page') ?? '1',
+};
+const [site, res] = await Promise.all([getSite(), getCars({ ...f, per_page: 24 })]);
+const { data: cars, meta, facets } = res;
+const steps = [7500, 10000, 12500, 15000, 17500, 20000, 25000, 30000, 40000].filter((p) => p > facets.price.min);
+const filtered = !!(f.make || f.transmission || f.fuel_type || f.max_price);
+const pageUrl = (n: number) => {
+  const u = new URLSearchParams(q);
+  n > 1 ? u.set('page', String(n)) : u.delete('page');
+  return `/showroom${u.size ? `?${u}` : ''}`;
+};
+---
+<Base site={site} title="Showroom: used cars for sale" description={`${facets.total} quality used cars for sale in Ringwood, Hampshire. ${site.settings.warranty.months} months' warranty on every car, part exchange welcome.`}>
+  <PageHero eyebrow="Cars for sale" title="Showroom" crumbs={[{ href: '/', label: 'Home' }, { label: 'Showroom' }]}>
+    <p class="lede">Every car is hand-picked and comes with {site.settings.warranty.months} months' warranty. Part exchange welcome on any car you see here.</p>
+  </PageHero>
+
+  <section class="filters">
+    <form class="wrap filters__form" method="get" action="/showroom" data-filters>
+      <label class="field">Make
+        <select name="make" class="input">
+          <option value="">All makes</option>
+          {facets.makes.map((m) => <option value={m.value} selected={f.make === m.value}>{m.value} ({m.count})</option>)}
+        </select>
+      </label>
+      <label class="field">Transmission
+        <select name="transmission" class="input">
+          <option value="">Any</option>
+          {facets.transmissions.map((t) => <option selected={f.transmission === t}>{t}</option>)}
+        </select>
+      </label>
+      <label class="field">Fuel type
+        <select name="fuel_type" class="input">
+          <option value="">Any</option>
+          {facets.fuel_types.map((t) => <option selected={f.fuel_type === t}>{t}</option>)}
+        </select>
+      </label>
+      <label class="field">Max price
+        <select name="max_price" class="input">
+          <option value="">No max</option>
+          {steps.map((p) => <option value={p} selected={f.max_price === String(p)}>{money(p)}</option>)}
+        </select>
+      </label>
+      <label class="field">Sort by
+        <select name="sort" class="input">
+          <option value="newest" selected={f.sort === 'newest'}>Newest arrivals</option>
+          <option value="price_asc" selected={f.sort === 'price_asc'}>Price: low to high</option>
+          <option value="price_desc" selected={f.sort === 'price_desc'}>Price: high to low</option>
+          <option value="mileage" selected={f.sort === 'mileage'}>Lowest mileage</option>
+        </select>
+      </label>
+      <div class="filters__actions">
+        <button type="submit" class="btn btn--gold apply">Apply</button>
+        <a href="/showroom" class:list={['btn btn--ghost', { 'is-off': !filtered }]}>Reset</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="wrap results" aria-live="polite">
+    <div class="results__head">
+      <p><span class="display count">{meta.total}</span> {meta.total === 1 ? 'car' : 'cars'} {filtered ? 'match your search' : 'in stock'}</p>
+      <p class="muted small">Prices include {site.settings.warranty.months} months' warranty</p>
+    </div>
+
+    {cars.length ? (
+      <div class="grid">{cars.map((car, i) => <CarCard car={car} i={i} reveal={false} />)}</div>
+    ) : (
+      <div class="empty">
+        <h2 class="display h3">No cars match those filters</h2>
+        <p>Try widening your search, or tell us what you're after and we'll keep an eye out.</p>
+        <a href="/showroom" class="btn btn--gold">Show all cars</a>
+      </div>
+    )}
+
+    {meta.last_page > 1 && (
+      <nav class="pager" aria-label="Pages">
+        {Array.from({ length: meta.last_page }, (_, k) => k + 1).map((n) => (
+          <a href={pageUrl(n)} aria-current={n === meta.page ? 'page' : undefined}>{n}</a>
+        ))}
+      </nav>
+    )}
+
+    <div class="panel source">
+      <div>
+        <h2 class="display h3">Can't see what you're looking for?</h2>
+        <p>Stock changes regularly. Tell us the make, model and budget you have in mind and we'll get in touch when the right car comes in.</p>
+      </div>
+      <a href="/contact?subject=Car%20search" class="btn btn--gold">Tell us what you want</a>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { navigate } from 'astro:transitions/client';
+  document.addEventListener('astro:page-load', () => {
+    const form = document.querySelector<HTMLFormElement>('[data-filters]');
+    if (!form) return;
+    form.classList.add('is-live');
+    form.addEventListener('change', () => {
+      const params = new URLSearchParams();
+      new FormData(form).forEach((v, k) => { if (v && !(k === 'sort' && v === 'newest')) params.set(k, String(v)); });
+      const url = `/showroom${params.size ? `?${params}` : ''}`;
+      // Re-render with a view transition: matching cards glide to their new positions.
+      navigate(url, { history: 'replace' });
+    });
+  });
+</script>
+
+<style>
+  .filters { background: var(--black); border-bottom: 1px solid var(--line); }
+  .filters__form { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 14px; align-items: end; padding-block: 20px; }
+  .filters__actions { display: flex; gap: 10px; }
+  .filters__actions .btn { min-height: 50px; }
+  .is-live .apply { display: none; }
+  .is-off { visibility: hidden; }
+  .results { padding-block: 36px clamp(64px, 9vw, 104px); }
+  .results__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 24px; }
+  .results__head p { margin: 0; color: var(--steel); }
+  .count { font-size: 26px; color: var(--silver); margin-right: 4px; }
+  .small { font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 24px; }
+  .empty { border: 1px dashed #45454c; border-radius: 8px; padding: 64px 24px; text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .empty p { margin: 0; color: var(--muted); }
+  .pager { display: flex; justify-content: center; gap: 8px; margin-top: 40px; }
+  .pager a { min-width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: 4px; color: var(--silver); }
+  .pager a[aria-current] { background: var(--gold); color: var(--black); border-color: var(--gold); font-weight: 700; }
+  .source { margin-top: 56px; padding: 36px 40px; display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-between; }
+  .source > div { display: flex; flex-direction: column; gap: 8px; max-width: 680px; }
+  .source p { margin: 0; color: var(--steel); }
+  @media (max-width: 1080px) {
+    .filters__form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .filters__actions { grid-column: 1 / -1; }
+  }
+</style>

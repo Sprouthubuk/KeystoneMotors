@@ -1,0 +1,92 @@
+---
+import type { Facets } from '../lib/api';
+import { money } from '../lib/format';
+interface Props { facets: Facets }
+const { facets } = Astro.props;
+const steps = [5000, 7500, 10000, 12500, 15000, 17500, 20000, 25000, 30000, 40000].filter((p) => p > facets.price.min);
+---
+<div class="buysell" data-buysell>
+  <div class="tabs" role="tablist" aria-label="Buy or sell">
+    <button role="tab" id="tab-buy" aria-controls="panel-buy" aria-selected="true" data-tab="buy">Buy a car</button>
+    <button role="tab" id="tab-sell" aria-controls="panel-sell" aria-selected="false" tabindex="-1" data-tab="sell">Sell your car</button>
+    <span class="tabs__ink" aria-hidden="true"></span>
+  </div>
+
+  <form id="panel-buy" role="tabpanel" aria-labelledby="tab-buy" action="/showroom" method="get" class="panel-body">
+    <p>Find your next car from our current stock.</p>
+    <label class="field">Make
+      <select name="make" class="input">
+        <option value="">Any make</option>
+        {facets.makes.map((m) => <option value={m.value}>{m.value} ({m.count})</option>)}
+      </select>
+    </label>
+    <div class="row">
+      <label class="field">Max price
+        <select name="max_price" class="input">
+          <option value="">No max</option>
+          {steps.map((p) => <option value={p}>{money(p)}</option>)}
+        </select>
+      </label>
+      <label class="field">Gearbox
+        <select name="transmission" class="input">
+          <option value="">Any</option>
+          {facets.transmissions.map((t) => <option>{t}</option>)}
+        </select>
+      </label>
+    </div>
+    <button class="btn btn--gold btn--block" type="submit">Search {facets.total} {facets.total === 1 ? 'car' : 'cars'}</button>
+  </form>
+
+  <form id="panel-sell" role="tabpanel" aria-labelledby="tab-sell" action="/sell-your-car" method="get" class="panel-body" hidden>
+    <p>Sell it to us outright or part exchange it. Get a fair price, fast.</p>
+    <label class="field">Registration
+      <input name="reg" class="plate" placeholder="AB12 CDE" autocomplete="off" maxlength="9" required />
+    </label>
+    <label class="field">Mileage
+      <input name="mileage" class="input" inputmode="numeric" placeholder="e.g. 42,000" />
+    </label>
+    <button class="btn btn--gold btn--block" type="submit">Get my valuation</button>
+  </form>
+</div>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const root = document.querySelector<HTMLElement>('[data-buysell]');
+    if (!root) return;
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+    const select = (btn: HTMLButtonElement, focus = false) => {
+      tabs.forEach((t) => {
+        const on = t === btn;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        root.querySelector<HTMLElement>(`#${t.getAttribute('aria-controls')}`)!.hidden = !on;
+      });
+      root.dataset.active = btn.dataset.tab;
+      if (focus) btn.focus();
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => select(t));
+      t.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') select(tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length], true);
+      });
+    });
+  });
+</script>
+
+<style>
+  .buysell { background: rgba(15, 15, 17, 0.94); backdrop-filter: blur(10px); border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.9); }
+  .tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
+  .tabs button {
+    background: none; border: 0; padding: 20px 12px; cursor: pointer; color: var(--muted);
+    font-family: var(--display); font-style: italic; font-weight: 800; font-size: 17px; text-transform: uppercase; transition: color 0.3s;
+  }
+  .tabs button[aria-selected='true'] { color: var(--gold); }
+  .tabs__ink { position: absolute; left: 0; bottom: -1px; width: 50%; height: 3px; background: var(--gold); transition: transform 0.5s var(--ease-out); }
+  [data-active='sell'] .tabs__ink { transform: translateX(100%); }
+  .panel-body { padding: 26px; display: flex; flex-direction: column; gap: 16px; }
+  .panel-body[hidden] { display: none; }
+  .panel-body:not([hidden]) { animation: panel-in 0.5s var(--ease-out); }
+  .panel-body p { margin: 0; color: var(--steel); font-size: 15px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @keyframes panel-in { from { opacity: 0; transform: translateY(8px); } }
+</style>

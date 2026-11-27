@@ -1,0 +1,67 @@
+---
+import CarImage from './CarImage.astro';
+import Icon from './Icon.astro';
+import type { Car } from '../lib/api';
+import { money, miles } from '../lib/format';
+interface Props { car: Car; i?: number; reveal?: boolean }
+const { car, i = 0, reveal = true } = Astro.props;
+const href = `/showroom/${car.slug}`;
+---
+<article class="card" data-reveal={reveal ? '' : undefined} style={`--i:${i % 6}`} transition:name={`card-${car.slug}`}>
+  <a href={href} class="card__media" tabindex="-1" aria-hidden="true">
+    <div class="card__img" transition:name={`car-${car.slug}`}>
+      <CarImage image={car.image} alt={`${car.year} ${car.make} ${car.model}`} />
+    </div>
+    {car.badge && <span class:list={['badge', { 'badge--muted': car.status === 'reserved' }]}>{car.badge}</span>}
+    {car.image_count > 1 && <span class="count"><Icon name="camera" size={14} /> {car.image_count}</span>}
+  </a>
+  <div class="card__body">
+    <div>
+      <h3 class="card__title"><a href={href}>{car.make} {car.model}</a></h3>
+      {car.variant && <p class="card__variant">{car.variant}</p>}
+    </div>
+    <ul class="specs" aria-label="Key details">
+      <li>{car.year}</li>
+      <li>{miles(car.mileage)}</li>
+      <li>{car.fuel_type}</li>
+      <li>{car.transmission}</li>
+    </ul>
+    <div class="card__foot">
+      <div class="price">
+        {car.was_price && car.was_price > car.price && <s>{money(car.was_price)}</s>}
+        <span>{money(car.price)}</span>
+      </div>
+      <a href={href} class="link-arrow" aria-label={`View ${car.year} ${car.make} ${car.model}`}>View car <Icon name="arrow" size={16} /></a>
+    </div>
+  </div>
+</article>
+
+<style>
+  .card {
+    position: relative; display: flex; flex-direction: column; height: 100%;
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+    transition: border-color 0.4s, transform 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out);
+  }
+  .card:hover { border-color: #3c3c43; transform: translateY(-4px); box-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.8); }
+  .card__media { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--panel-2); }
+  .card__img { width: 100%; height: 100%; transition: transform 1.1s var(--ease-out); }
+  .card:hover .card__img { transform: scale(1.045); }
+  .badge {
+    position: absolute; left: 12px; top: 12px; background: var(--gold); color: var(--black);
+    font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 5px 10px; border-radius: 3px;
+  }
+  .badge--muted { background: var(--silver); }
+  .count { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; background: rgba(11, 11, 12, 0.78); color: var(--silver); padding: 5px 9px; border-radius: 3px; }
+  .card__body { padding: 20px; display: flex; flex-direction: column; gap: 14px; flex-grow: 1; }
+  .card__title { margin: 0; font-family: var(--display); font-style: italic; font-weight: 800; font-size: 21px; line-height: 1.1; text-transform: uppercase; }
+  .card__title a { color: var(--silver); }
+  .card__title a::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+  .card__variant { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+  .specs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .specs li { font-size: 12px; color: #d4d4d8; background: #1f1f24; border-radius: 3px; padding: 5px 8px; }
+  .card__foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .price { display: flex; flex-direction: column; line-height: 1; }
+  .price span { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 27px; color: var(--gold); }
+  .price s { font-size: 13px; color: var(--dim); margin-bottom: 4px; }
+  .link-arrow { position: relative; z-index: 2; font-size: 14px; }
+</style>

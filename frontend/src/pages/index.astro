@@ -1,0 +1,248 @@
+---
+import Base from '../layouts/Base.astro';
+import BuySell from '../components/BuySell.astro';
+import CarCard from '../components/CarCard.astro';
+import ReviewSlider from '../components/ReviewSlider.astro';
+import Icon from '../components/Icon.astro';
+import { getSite, getCars } from '../lib/api';
+
+const [site, stock] = await Promise.all([getSite(), getCars({ featured: 1, per_page: 6 })]);
+const { home, business: b, warranty } = site.settings;
+const hero = home.hero_image;
+---
+<Base site={site} overlayHeader>
+  <!-- Hero: the showroom photo, with the page's one choreographed entrance -->
+  <section class="hero" data-hero-overlay>
+    <div class="hero__media" aria-hidden="true">
+      {hero ? (
+        <img src={hero.lg} srcset={`${hero.sm} 800w, ${hero.lg} 1800w, ${hero.original} 2400w`} sizes="100vw" alt="" fetchpriority="high" />
+      ) : (
+        <div class="hero__stage"><span></span><span></span><span></span></div>
+      )}
+    </div>
+    <div class="wrap hero__inner">
+      <div class="hero__copy">
+        <div class="eyebrow hero__eyebrow"><span class="bar"></span>{home.hero_eyebrow}</div>
+        <h1 class="display h1">
+          <span class="line"><span>{home.hero_heading}</span></span>
+          <span class="line gold"><span>{home.hero_heading_highlight}</span></span>
+        </h1>
+        <p class="lede hero__lede">{home.hero_text}</p>
+        <div class="hero__cta">
+          <a href="/showroom" class="btn btn--gold">Browse the showroom</a>
+          <a href="/sell-your-car" class="btn btn--ghost">Sell your car</a>
+        </div>
+      </div>
+      <div class="hero__widget"><BuySell facets={stock.facets} /></div>
+    </div>
+  </section>
+
+  <section class="band">
+    <ul class="wrap trust">
+      <li><Icon name="shield" size={30} /><div><strong>{warranty.months} months' warranty</strong><span>Included on every car</span></div></li>
+      <li><Icon name="swap" size={30} /><div><strong>Part exchange welcome</strong><span>Or sell your car to us</span></div></li>
+      <li><Icon name="wrench" size={30} /><div><strong>Technician owned</strong><span>14+ years in the trade</span></div></li>
+      <li><Icon name="pin" size={30} /><div><strong>Based in {b.town}</strong><span>Easy reach of Bournemouth, Poole &amp; the New Forest</span></div></li>
+    </ul>
+  </section>
+
+  <section class="wrap section">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow"><span class="bar"></span>In the showroom</div>
+        <h2 class="display h2">Latest arrivals</h2>
+      </div>
+      <a href="/showroom" class="btn btn--ghost">View all {stock.facets.total} cars</a>
+    </div>
+    {stock.data.length ? (
+      <div class="grid">{stock.data.map((car, i) => <CarCard car={car} i={i} />)}</div>
+    ) : (
+      <p class="empty panel">New stock is on its way. Call us on {b.phone || 'the number above'} to hear what's coming in.</p>
+    )}
+  </section>
+
+  <section class="wrap split">
+    <div class="panel split__card">
+      <div class="eyebrow">Buying</div>
+      <h2 class="display h3">Buy a car with confidence</h2>
+      <ul class="ticks">
+        <li>Quality used cars, affordable to premium</li>
+        <li>{warranty.months} months' warranty included</li>
+        <li>Your current car taken in part exchange</li>
+      </ul>
+      <a href="/showroom" class="btn btn--gold">Browse cars for sale</a>
+    </div>
+    <div class="panel split__card">
+      <div class="eyebrow">Selling</div>
+      <h2 class="display h3">Sell your car to us</h2>
+      <ul class="ticks">
+        <li>A good, honest price for your car</li>
+        <li>Valued by someone who knows cars inside out</li>
+        <li>Sell outright, or put it towards your next car</li>
+      </ul>
+      <a href="/sell-your-car" class="btn btn--line-gold">Get a valuation</a>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap section why">
+      <div class="why__media">
+        {home.why_image ? <img src={home.why_image.lg} alt="" loading="lazy" /> : <div class="why__ph"><img src="/keystone-logo.png" alt="" /></div>}
+      </div>
+      <div class="why__copy">
+        <div class="eyebrow"><span class="bar"></span>Why Keystone</div>
+        <h2 class="display h2">{home.why_heading}</h2>
+        <p class="lede">{home.why_text}</p>
+        <dl class="stats">
+          {home.stats.map((s) => (
+            <div><dt class="display" data-count={/^\d+\D*$/.test(s.value) ? s.value : undefined}>{s.value}</dt><dd>{s.label}</dd></div>
+          ))}
+        </dl>
+        <a href="/about" class="link-arrow">More about us <Icon name="arrow" size={16} /></a>
+      </div>
+    </div>
+  </section>
+
+  {site.reviews.length > 0 && (
+    <section class="wrap section">
+      <div class="section-head center">
+        <div>
+          <div class="eyebrow"><span class="bar"></span>Customer reviews<span class="bar"></span></div>
+          <h2 class="display h2">What our customers say</h2>
+        </div>
+      </div>
+      <ReviewSlider reviews={site.reviews} />
+    </section>
+  )}
+
+  <section class="warranty-band">
+    <div class="wrap warranty-band__inner">
+      <div class="warranty-band__copy">
+        <span class="display big">{warranty.months}</span>
+        <div>
+          <h2 class="display">Months' warranty with every car</h2>
+          <p>Drive away with peace of mind, included as standard.</p>
+        </div>
+      </div>
+      <a href="/warranty" class="btn btn--dark">Warranty details</a>
+    </div>
+  </section>
+
+  <section class="wrap section find">
+    <div class="find__copy">
+      <div class="eyebrow"><span class="bar"></span>Come and see us</div>
+      <h2 class="display h2">Find us in {b.town}</h2>
+      {b.address_full && <address>{b.address_full}</address>}
+      <dl class="hours">
+        {b.opening_hours.map((r) => (<><dt>{r.days}</dt><dd>{r.hours || '—'}</dd></>))}
+      </dl>
+      <div class="find__cta">
+        {b.phone && <a href={b.phone_href} class="btn btn--gold"><Icon name="phone" size={18} /> Call {b.phone}</a>}
+        <a href="/contact" class="btn btn--ghost">Contact us</a>
+      </div>
+    </div>
+    <div class="find__map">
+      {b.maps_embed_url ? (
+        <iframe src={b.maps_embed_url} title={`Map showing ${b.name}`} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      ) : (
+        <div class="map-ph"><Icon name="pin" size={36} /><span>{b.town}, {b.county}</span></div>
+      )}
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* ---------- Hero ---------- */
+  .hero { position: relative; min-height: min(100svh, 900px); display: flex; align-items: center; overflow: hidden; background: #121215; isolation: isolate; }
+  .hero__media { position: absolute; inset: 0; z-index: -1; }
+  .hero__media img { width: 100%; height: 100%; object-fit: cover; animation: settle 2.8s var(--ease-out) both; }
+  .hero__media::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11, 11, 12, 0.95) 0%, rgba(11, 11, 12, 0.78) 45%, rgba(11, 11, 12, 0.3) 100%), linear-gradient(0deg, rgba(11, 11, 12, 0.85), transparent 35%); }
+  @keyframes settle { from { transform: scale(1.12); filter: brightness(0.4); } to { transform: none; filter: none; } }
+
+  /* Without a photo yet: slanted light streaks in the logo's angle, drifting slowly. */
+  .hero__stage { position: absolute; inset: 0; background: radial-gradient(1200px 600px at 80% 40%, #1d1d22, #0e0e10 70%); }
+  .hero__stage span { position: absolute; top: -20%; bottom: -20%; width: 18vw; transform: skewX(var(--skew)); background: linear-gradient(90deg, transparent, rgba(242, 242, 243, 0.05), transparent); animation: drift 14s var(--ease-in-out) infinite alternate; }
+  .hero__stage span:nth-child(1) { left: 48%; }
+  .hero__stage span:nth-child(2) { left: 66%; width: 6vw; background: linear-gradient(90deg, transparent, rgba(224, 178, 58, 0.09), transparent); animation-delay: -5s; }
+  .hero__stage span:nth-child(3) { left: 80%; width: 10vw; animation-delay: -9s; }
+  @keyframes drift { to { translate: -8vw 0; } }
+
+  .hero__inner { width: 100%; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr); gap: 56px; align-items: center; padding-top: 170px; padding-bottom: 96px; }
+  .hero__copy { display: flex; flex-direction: column; gap: 24px; }
+  .hero .h1 { font-size: clamp(46px, 6.6vw, 88px); }
+  .line { display: block; overflow: hidden; padding-right: 0.12em; }
+  .line > span { display: inline-block; animation: wipe 1.1s var(--ease-out) both; animation-delay: 0.45s; }
+  .line + .line > span { animation-delay: 0.6s; }
+  @keyframes wipe {
+    from { transform: translateY(105%) skewY(5deg); clip-path: polygon(0 0, 0 0, -20% 100%, -20% 100%); }
+    to { transform: none; clip-path: polygon(0 0, 120% 0, 100% 100%, -20% 100%); }
+  }
+  .hero__eyebrow { animation: fade 0.8s var(--ease-out) 0.3s both; }
+  .hero__eyebrow .bar { animation: draw 0.8s var(--ease-out) 0.2s both; transform-origin: left; }
+  .hero__lede { animation: rise 0.9s var(--ease-out) 0.85s both; }
+  .hero__cta { display: flex; flex-wrap: wrap; gap: 12px; animation: rise 0.9s var(--ease-out) 1s both; }
+  .hero__widget { animation: slide-in 1.2s var(--ease-out) 0.75s both; }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+  @keyframes draw { from { transform: skewX(var(--skew)) scaleX(0); } }
+  @keyframes slide-in { from { opacity: 0; transform: translateX(40px) skewX(-3deg); } }
+
+  /* ---------- Trust strip ---------- */
+  .trust { list-style: none; margin: 0 auto; padding-block: 28px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+  .trust li { display: flex; gap: 14px; align-items: center; color: var(--gold); }
+  .trust strong { display: block; color: var(--silver); }
+  .trust span { font-size: 14px; color: var(--muted); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 24px; }
+  .empty { padding: 40px; color: var(--steel); text-align: center; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding-bottom: clamp(64px, 9vw, 104px); }
+  .split__card { padding: clamp(28px, 4vw, 44px); display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+  .split__card .btn { margin-top: 8px; }
+
+  /* ---------- Why ---------- */
+  .why { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 5vw, 64px); align-items: center; }
+  .why__media { aspect-ratio: 5 / 4; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+  .why__media > img { width: 100%; height: 100%; object-fit: cover; }
+  .why__ph { width: 100%; height: 100%; display: grid; place-items: center; background: radial-gradient(circle at 30% 20%, #232328, #131316 70%); }
+  .why__ph img { width: 62%; opacity: 0.85; }
+  .why__copy { display: flex; flex-direction: column; gap: 22px; align-items: flex-start; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; border-top: 1px solid var(--line); padding-top: 24px; margin: 0; }
+  .stats dt { font-size: 44px; color: var(--gold); }
+  .stats dd { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+
+  .center { justify-content: center; text-align: center; }
+  .center > div { align-items: center; }
+
+  /* ---------- Warranty band ---------- */
+  .warranty-band { background: var(--gold); color: var(--black); }
+  .warranty-band__inner { padding-block: 44px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
+  .warranty-band__copy { display: flex; align-items: center; gap: 24px; }
+  .warranty-band .big { font-size: 84px; }
+  .warranty-band h2 { font-size: clamp(22px, 2.6vw, 32px); }
+  .warranty-band p { margin: 6px 0 0; }
+
+  /* ---------- Find us ---------- */
+  .find { display: grid; grid-template-columns: 1fr 1.35fr; gap: 48px; }
+  .find__copy { display: flex; flex-direction: column; gap: 18px; }
+  address { font-style: normal; color: var(--steel); font-size: 17px; }
+  .hours { display: grid; grid-template-columns: auto 1fr; gap: 6px 24px; margin: 0; color: var(--steel); }
+  .hours dt { color: var(--muted); }
+  .hours dd { margin: 0; }
+  .find__cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+  .find__map { min-height: 380px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+  .find__map iframe { width: 100%; height: 100%; min-height: 380px; border: 0; filter: grayscale(1) invert(0.92) contrast(0.9); }
+  .map-ph { height: 100%; min-height: 380px; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; color: var(--gold); background: var(--panel-2); }
+  .map-ph span { color: var(--muted); }
+
+  @media (max-width: 1080px) {
+    .hero__inner { grid-template-columns: 1fr; padding-top: 150px; }
+    .hero__widget { max-width: 520px; }
+    .trust { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 760px) {
+    .split, .why, .find { grid-template-columns: 1fr; }
+    .trust { grid-template-columns: 1fr; }
+    .stats dt { font-size: 34px; }
+  }
+</style>

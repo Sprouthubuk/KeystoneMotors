@@ -1,0 +1,118 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { getSite } from '../lib/api';
+
+const site = await getSite();
+const w = site.settings.warranty;
+const faqs = site.faqs.warranty ?? [];
+const ld = faqs.length ? {
+  '@context': 'https://schema.org', '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })),
+} : undefined;
+---
+<Base site={site} title={`${w.months} months' warranty on every car`} description={w.intro} jsonLd={ld}>
+  <section class="band">
+    <div class="wrap hero">
+      <div class="copy">
+        <div class="eyebrow"><span class="bar"></span>Peace of mind</div>
+        <h1 class="display h1">
+          <span class="line"><span>{w.months} months' warranty</span></span>
+          <span class="line gold"><span>with every car.</span></span>
+        </h1>
+        <p class="lede">{w.intro}</p>
+      </div>
+      <div class="seal" aria-hidden="true">
+        <svg viewBox="0 0 200 200" class="seal__ring"><circle cx="100" cy="100" r="96" /></svg>
+        <span class="display seal__n">{w.months}</span>
+        <span class="display seal__l">Months</span>
+        <span class="seal__s">Included as standard</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap cover">
+    <div class="panel col" data-reveal>
+      <h2 class="display h3">What's covered</h2>
+      <ul class="list yes">{w.covered.map((x) => <li><Icon name="check" size={16} />{x}</li>)}</ul>
+    </div>
+    <div class="panel col" data-reveal style="--i:1">
+      <h2 class="display h3">What's not covered</h2>
+      <ul class="list no">{w.not_covered.map((x) => <li><span class="dash"></span>{x}</li>)}</ul>
+    </div>
+    {w.small_print && <p class="small-print">{w.small_print}</p>}
+  </section>
+
+  {w.steps?.length > 0 && (
+    <section class="wrap section">
+      <h2 class="display h2">If something goes wrong</h2>
+      <ol class="claim">
+        {w.steps.map((s, i) => (
+          <li data-reveal style={`--i:${i}`}><span class="display n">{i + 1}</span><h3>{s.title}</h3><p>{s.text}</p></li>
+        ))}
+      </ol>
+    </section>
+  )}
+
+  {faqs.length > 0 && (
+    <section class="band">
+      <div class="wrap faq section">
+        <h2 class="display h2">Warranty questions</h2>
+        <div class="acc">
+          {faqs.map((f, i) => (
+            <details name="faq" open={i === 0}>
+              <summary>{f.question}<span class="plus" aria-hidden="true"></span></summary>
+              <div class="ans"><p>{f.answer}</p></div>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+</Base>
+
+<style>
+  .hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 48px; align-items: center; padding-block: clamp(56px, 7vw, 88px); }
+  .copy { display: flex; flex-direction: column; gap: 22px; }
+  .line { display: block; overflow: hidden; padding-right: 0.12em; }
+  .line > span { display: inline-block; animation: wipe 1s var(--ease-out) both; }
+  .line + .line > span { animation-delay: 0.12s; }
+  @keyframes wipe { from { transform: translateY(105%) skewY(4deg); } }
+  .seal { position: relative; justify-self: center; width: min(100%, 360px); aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .seal__ring { position: absolute; inset: 0; fill: none; stroke: var(--gold); stroke-width: 2; stroke-dasharray: 604; stroke-dashoffset: 604; animation: ring 1.8s var(--ease-out) 0.3s forwards; transform: rotate(-90deg); }
+  @keyframes ring { to { stroke-dashoffset: 0; } }
+  .seal__n { font-size: clamp(110px, 14vw, 160px); color: var(--gold); line-height: 0.9; }
+  .seal__l { font-size: 26px; letter-spacing: 0.06em; }
+  .seal__s { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+  .cover { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding-top: clamp(64px, 8vw, 96px); }
+  .col { padding: 36px; display: flex; flex-direction: column; gap: 18px; }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; color: #d4d4d8; }
+  .yes { grid-template-columns: 1fr 1fr; }
+  .list li { display: flex; gap: 10px; align-items: baseline; }
+  .yes :global(svg) { color: var(--gold); flex: none; translate: 0 3px; }
+  .dash { flex: none; width: 10px; height: 2px; background: var(--dim); translate: 0 -4px; }
+  .small-print { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--dim); }
+
+  .claim { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; }
+  .claim li { border-top: 3px solid var(--gold); padding-top: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .claim .n { font-size: 22px; color: var(--gold); }
+  .claim h3 { margin: 0; font-size: 19px; }
+  .claim p { margin: 0; color: var(--muted); }
+
+  .faq { max-width: 880px; }
+  .acc { margin-top: 28px; border-top: 1px solid var(--line); }
+  details { border-bottom: 1px solid var(--line); }
+  summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 64px; padding-block: 16px; font-size: 17px; font-weight: 600; }
+  summary::-webkit-details-marker { display: none; }
+  .plus { position: relative; width: 16px; height: 16px; flex: none; }
+  .plus::before, .plus::after { content: ''; position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: var(--gold); transition: transform 0.4s var(--ease-out); }
+  .plus::after { transform: rotate(90deg); }
+  details[open] .plus::after { transform: rotate(0); }
+  details::details-content { block-size: 0; overflow: hidden; transition: block-size 0.5s var(--ease-out), content-visibility 0.5s allow-discrete; }
+  details[open]::details-content { block-size: auto; }
+  .ans p { margin: 0 0 20px; color: var(--steel); line-height: 1.7; }
+
+  @media (max-width: 900px) { .hero, .cover { grid-template-columns: 1fr; } }
+  @media (max-width: 520px) { .yes { grid-template-columns: 1fr; } }
+</style>
