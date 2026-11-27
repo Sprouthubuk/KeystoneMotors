@@ -65,10 +65,11 @@ class CarController extends Controller
         $car = Car::query()->public()->where('slug', $slug)->firstOrFail();
         Car::whereKey($car->id)->increment('views');
 
-        $similar = Car::query()->public()->whereKeyNot($car->id)
-            ->orderByRaw('ABS(price - ?)', [$car->price])
-            ->orderByRaw('CASE WHEN body_type = ? THEN 0 ELSE 1 END', [$car->body_type])
-            ->limit(3)->get();
+        // Closest in price, preferring the same body type. Sorted in PHP so it works the
+        // same on MySQL (unsigned columns) and SQLite.
+        $similar = Car::query()->public()->whereKeyNot($car->id)->latest()->limit(200)->get()
+            ->sortBy(fn (Car $c) => [abs((int) $c->price - (int) $car->price), $c->body_type === $car->body_type ? 0 : 1])
+            ->take(3)->values();
 
         return response()->json([
             'data' => (new CarData($car))->detailed(),
