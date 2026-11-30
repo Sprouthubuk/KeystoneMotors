@@ -40,7 +40,7 @@ class CarsTable
                 TextColumn::make('price')->money('GBP', divideBy: 1, decimalPlaces: 0)->sortable(),
                 TextColumn::make('mileage')->numeric()->suffix(' mi')->sortable()->toggleable(),
                 TextColumn::make('fuel_type')->label('Fuel')->toggleable(),
-                TextColumn::make('transmission')->label('Gearbox')->toggleable(),
+                TextColumn::make('transmission')->label('Transmission')->toggleable(),
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn ($state) => Car::STATUSES[$state] ?? $state)
                     ->color(fn ($state) => match ($state) {
