@@ -12,6 +12,7 @@ const pre = subject === 'Car search' ? 'Finding a specific car' : '';
 const cards = [
   b.phone && { icon: 'phone', label: 'Phone', value: b.phone, href: b.phone_href },
   b.email && { icon: 'mail', label: 'Email', value: b.email, href: `mailto:${b.email}` },
+  b.accounts_email && { icon: 'mail', label: 'Accounts & invoices', value: b.accounts_email, href: `mailto:${b.accounts_email}` },
   b.facebook_url && { icon: 'facebook', label: 'Facebook', value: 'Message us', href: b.facebook_url, ext: true },
   b.instagram_url && { icon: 'instagram', label: 'Instagram', value: 'Follow us', href: b.instagram_url, ext: true },
 ].filter(Boolean) as { icon: string; label: string; value: string; href: string; ext?: boolean }[];

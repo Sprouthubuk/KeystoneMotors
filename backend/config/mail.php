@@ -111,8 +111,18 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
+        'address' => env('MAIL_FROM_ADDRESS', 'enquiries@keystonemotorsales.co.uk'),
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
+    ],
+
+    /*
+    | Markdown mail theme: resources/views/vendor/mail/html/themes/keystone.css
+    */
+    'markdown' => [
+        'theme' => env('MAIL_MARKDOWN_THEME', 'keystone'),
+        'paths' => [
+            resource_path('views/vendor/mail'),
+        ],
     ],
 
 ];

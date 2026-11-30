@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\EnquiryReceived;
 use App\Mail\NewEnquiry;
 use App\Models\Car;
 use App\Models\Enquiry;
@@ -12,6 +13,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
+
+use function Illuminate\Support\defer;
 
 class EnquiryController extends Controller
 {
@@ -109,17 +112,36 @@ class EnquiryController extends Controller
         return $started > 0 && (now()->getTimestampMs() - $started) < 2500;
     }
 
+    /**
+     * Email the enquiries inbox (plus any copies) and send the customer a
+     * confirmation. Runs after the response is sent so the form stays quick.
+     */
     protected function notify(Enquiry $enquiry): void
     {
-        $to = Setting::get('notifications.email') ?: Setting::get('business.email');
-        if (! $to) {
-            return;
-        }
-        try {
-            Mail::to($to)->send(new NewEnquiry($enquiry->load('car')));
-        } catch (\Throwable $e) {
-            Log::warning('Enquiry email failed: '.$e->getMessage());
-        }
+        $enquiry->load('car');
+
+        defer(function () use ($enquiry) {
+            $to = Setting::get('notifications.email') ?: Setting::get('business.email');
+            if ($to) {
+                $copies = collect(explode(',', (string) Setting::get('notifications.copy_to')))
+                    ->map(fn ($a) => trim($a))
+                    ->filter(fn ($a) => filter_var($a, FILTER_VALIDATE_EMAIL) && strcasecmp($a, $to) !== 0)
+                    ->values()->all();
+                try {
+                    Mail::to($to)->cc($copies)->send(new NewEnquiry($enquiry));
+                } catch (\Throwable $e) {
+                    Log::warning('Enquiry email failed: '.$e->getMessage(), ['enquiry' => $enquiry->id]);
+                }
+            }
+
+            if ($enquiry->email && Setting::get('notifications.auto_reply', true)) {
+                try {
+                    Mail::to($enquiry->email, $enquiry->name)->send(new EnquiryReceived($enquiry));
+                } catch (\Throwable $e) {
+                    Log::warning('Enquiry confirmation failed: '.$e->getMessage(), ['enquiry' => $enquiry->id]);
+                }
+            }
+        });
     }
 
     protected function thanks(): JsonResponse

@@ -26,6 +26,7 @@ class Setting extends Model
                 'name' => 'Keystone Motor Sales Ltd',
                 'phone' => '',
                 'email' => '',
+                'accounts_email' => '',
                 'address_line_1' => '',
                 'address_line_2' => '',
                 'town' => 'Ringwood',
@@ -93,6 +94,9 @@ class Setting extends Model
             ],
             'notifications' => [
                 'email' => '',
+                'copy_to' => '',
+                'auto_reply' => true,
+                'auto_reply_note' => '',
             ],
         ];
     }

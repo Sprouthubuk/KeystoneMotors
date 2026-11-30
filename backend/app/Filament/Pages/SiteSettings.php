@@ -11,6 +11,7 @@ use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
@@ -58,7 +59,10 @@ class SiteSettings extends Page
                             TextInput::make('business.name')->label('Business name')->required(),
                             TextInput::make('business.company_number')->label('Company number'),
                             TextInput::make('business.phone')->label('Phone number')->tel(),
-                            TextInput::make('business.email')->label('Email address')->email(),
+                            TextInput::make('business.email')->label('Email address')->email()
+                                ->helperText('Shown on the website for enquiries.'),
+                            TextInput::make('business.accounts_email')->label('Accounts email')->email()
+                                ->helperText('Shown on the contact page for invoices and payments.'),
                             TextInput::make('business.facebook_url')->label('Facebook page link')->url(),
                             TextInput::make('business.instagram_url')->label('Instagram link')->url(),
                         ]),
@@ -83,9 +87,17 @@ class SiteSettings extends Page
                                 ->placeholder('Mon–Fri 9–5:30 · Sat 9–4'),
                             TextInput::make('business.viewing_note')->label('Note under opening hours'),
                         ]),
-                        Section::make('Email notifications')->schema([
+                        Section::make('Emails')->columns(2)->schema([
                             TextInput::make('notifications.email')->label('Send new enquiries to')->email()
-                                ->helperText('Leave blank to use the business email above.'),
+                                ->helperText('Every form on the website is emailed here. Leave blank to use the business email above.'),
+                            TextInput::make('notifications.copy_to')->label('Also send a copy to')
+                                ->helperText('Optional. Separate several addresses with commas.'),
+                            Toggle::make('notifications.auto_reply')->label('Email customers a confirmation when they send a form')
+                                ->helperText('Customers who leave an email address get a branded "we\'ve got your enquiry" email.')
+                                ->columnSpanFull(),
+                            Textarea::make('notifications.auto_reply_note')->label('Extra line in the confirmation email (optional)')
+                                ->placeholder('e.g. We\'re closed on bank holidays, so replies may take a little longer.')
+                                ->rows(2)->columnSpanFull(),
                         ]),
                     ]),
 
