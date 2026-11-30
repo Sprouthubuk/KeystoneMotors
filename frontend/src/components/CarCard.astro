@@ -31,7 +31,7 @@ const href = `/showroom/${car.slug}`;
         {car.was_price && car.was_price > car.price && <s>{money(car.was_price)}</s>}
         <span>{money(car.price)}</span>
       </div>
-      <a href={href} class="link-arrow" aria-label={`View ${car.year} ${car.make} ${car.model}`}>View car <Icon name="arrow" size={16} /></a>
+      <a href={href} class="link-arrow">View car<span class="sr-only">: {car.year} {car.make} {car.model}</span> <Icon name="arrow" size={16} /></a>
     </div>
   </div>
 </article>

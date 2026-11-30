@@ -6,13 +6,17 @@ import { getSite, getCars } from '../../lib/api';
 import { money } from '../../lib/format';
 
 const q = Astro.url.searchParams;
+// Only pass through values the API accepts, so a hand-edited or old link never errors.
+const text = (k: string) => (q.get(k) ?? '').slice(0, 60);
+const num = (k: string) => (/^\d{1,7}$/.test(q.get(k) ?? '') ? q.get(k)! : '');
+const sorts = ['newest', 'price_asc', 'price_desc', 'mileage'];
 const f = {
-  make: q.get('make') ?? '',
-  transmission: q.get('transmission') ?? '',
-  fuel_type: q.get('fuel_type') ?? '',
-  max_price: q.get('max_price') ?? '',
-  sort: q.get('sort') ?? 'newest',
-  page: q.get('page') ?? '1',
+  make: text('make'),
+  transmission: text('transmission'),
+  fuel_type: text('fuel_type'),
+  max_price: num('max_price'),
+  sort: sorts.includes(q.get('sort') ?? '') ? q.get('sort')! : 'newest',
+  page: /^\d{1,4}$/.test(q.get('page') ?? '') && Number(q.get('page')) > 0 ? q.get('page')! : '1',
 };
 const [site, res] = await Promise.all([getSite(), getCars({ ...f, per_page: 24 })]);
 const { data: cars, meta, facets } = res;
@@ -77,7 +81,10 @@ const pageUrl = (n: number) => {
     </div>
 
     {cars.length ? (
-      <div class="grid">{cars.map((car, i) => <CarCard car={car} i={i} reveal={false} />)}</div>
+      <>
+        <h2 class="sr-only">Cars for sale</h2>
+        <div class="grid">{cars.map((car, i) => <CarCard car={car} i={i} reveal={false} />)}</div>
+      </>
     ) : (
       <div class="empty">
         <h2 class="display h3">No cars match those filters</h2>

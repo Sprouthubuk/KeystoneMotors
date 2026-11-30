@@ -23,6 +23,7 @@ function bind(form: HTMLFormElement) {
       button.disabled = true;
       button.textContent = 'Sending…';
     }
+    await shrinkPhotos(data);
 
     try {
       const res = await fetch(`${api}${endpoint}`, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
@@ -60,6 +61,37 @@ function bind(form: HTMLFormElement) {
       }
     }
   });
+}
+
+/**
+ * Phone photos are often 3–8 MB each. Resize them in the browser to a sensible
+ * size before upload so the form stays quick on mobile data. Anything the
+ * browser can't decode (e.g. HEIC on some browsers) is sent as it is.
+ */
+async function shrinkPhotos(data: FormData, max = 2000) {
+  const files = data.getAll('photos[]').filter((f): f is File => f instanceof File && f.size > 0);
+  if (!files.length || typeof createImageBitmap !== 'function') return;
+  data.delete('photos[]');
+  for (const file of files.slice(0, 10)) {
+    let out: Blob = file;
+    if (file.type.startsWith('image/') && file.size > 600_000) {
+      try {
+        const img = await createImageBitmap(file, { imageOrientation: 'from-image' } as ImageBitmapOptions);
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+        img.close();
+        const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.85));
+        if (blob && blob.size < file.size) out = blob;
+      } catch {
+        /* keep the original */
+      }
+    }
+    const name = out === file ? file.name : file.name.replace(/\.[^.]+$/, '') + '.jpg';
+    data.append('photos[]', out, name);
+  }
 }
 
 function show(el: HTMLElement | null, state: 'ok' | 'error', text: string) {
