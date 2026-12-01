@@ -12,9 +12,9 @@ const pre = subject === 'Car search' ? 'Finding a specific car' : '';
 const cards = [
   b.phone && { icon: 'phone', label: 'Phone', value: b.phone, href: b.phone_href },
   b.email && { icon: 'mail', label: 'Email', value: b.email, href: `mailto:${b.email}` },
-  b.accounts_email && { icon: 'mail', label: 'Accounts & invoices', value: b.accounts_email, href: `mailto:${b.accounts_email}` },
-  b.facebook_url && { icon: 'facebook', label: 'Facebook', value: 'Message us', href: b.facebook_url, ext: true },
-  b.instagram_url && { icon: 'instagram', label: 'Instagram', value: 'Follow us', href: b.instagram_url, ext: true },
+  // Social cards always show; until a link is added in the admin they read "Coming soon".
+  { icon: 'facebook', label: 'Facebook', value: b.facebook_url ? 'Message us' : 'Coming soon', href: b.facebook_url || '', ext: true },
+  { icon: 'instagram', label: 'Instagram', value: b.instagram_url ? 'Follow us' : 'Coming soon', href: b.instagram_url || '', ext: true },
 ].filter(Boolean) as { icon: string; label: string; value: string; href: string; ext?: boolean }[];
 ---
 <Base site={site} title="Contact us" description={`Get in touch with Keystone Motor Sales in ${b.town}, ${b.county}. Call, email, message us on Facebook or Instagram, or pop in.`}>
@@ -24,12 +24,18 @@ const cards = [
 
   {cards.length > 0 && (
     <section class="wrap cards">
-      {cards.map((c, i) => (
+      {cards.map((c, i) => c.href ? (
         <a href={c.href} class="panel card" target={c.ext ? '_blank' : undefined} rel={c.ext ? 'noopener' : undefined} data-reveal style={`--i:${i}`}>
           <Icon name={c.icon} size={26} />
           <span class="label">{c.label}</span>
           <span class="value">{c.value}</span>
         </a>
+      ) : (
+        <div class="panel card card--soon" data-reveal style={`--i:${i}`}>
+          <Icon name={c.icon} size={26} />
+          <span class="label">{c.label}</span>
+          <span class="value">{c.value}</span>
+        </div>
       ))}
     </section>
   )}
@@ -82,6 +88,8 @@ const cards = [
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding-top: 56px; }
   .card { padding: 26px; display: flex; flex-direction: column; gap: 8px; color: var(--gold); transition: border-color 0.3s, transform 0.5s var(--ease-out); }
   .card:hover { border-color: var(--gold); transform: translateY(-3px); color: var(--gold); }
+  .card--soon, .card--soon:hover { border-color: var(--line); transform: none; }
+  .card--soon .value { color: var(--muted); }
   .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; margin-top: 6px; }
   .value { color: var(--silver); font-weight: 700; font-size: 18px; overflow-wrap: anywhere; }
   .main { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; padding-block: 32px clamp(64px, 9vw, 104px); }

@@ -61,8 +61,6 @@ class SiteSettings extends Page
                             TextInput::make('business.phone')->label('Phone number')->tel(),
                             TextInput::make('business.email')->label('Email address')->email()
                                 ->helperText('Shown on the website for enquiries.'),
-                            TextInput::make('business.accounts_email')->label('Accounts email')->email()
-                                ->helperText('Shown on the contact page for invoices and payments.'),
                             TextInput::make('business.facebook_url')->label('Facebook page link')->url(),
                             TextInput::make('business.instagram_url')->label('Instagram link')->url(),
                         ]),

@@ -78,8 +78,8 @@ class Setting extends Model
             'warranty' => [
                 'months' => 3,
                 'intro' => 'Every car we sell comes with 3 months\' warranty included in the price. If something goes wrong after you drive away, you\'re covered, and you\'ll be dealing with people who know cars inside out.',
-                'covered' => ['Engine', 'Gearbox', 'Clutch', 'Electrics', 'Cooling system', 'Fuel system'],
-                'not_covered' => ['Normal wear and tear items like tyres, brake pads and wiper blades', 'Routine servicing and consumables', 'Damage from accidents or misuse'],
+                'covered' => ['Engine', 'Gearbox', 'Electrics', 'Cooling system', 'Fuel system'],
+                'not_covered' => ['The clutch', 'Normal wear and tear items like tyres, brake pads and wiper blades', 'Routine servicing and consumables', 'Damage from accidents or misuse'],
                 'small_print' => '',
                 'steps' => [
                     ['title' => 'Get in touch', 'text' => 'Call us as soon as you notice a problem, before getting any work done elsewhere.'],
