@@ -104,9 +104,18 @@ class Setting extends Model
     }
 
     /** Defaults merged with whatever the client has saved. */
+    /**
+     * The cache key includes a fingerprint of the defaults, so adding a new setting
+     * in an update refreshes the cache straight away instead of serving the old shape.
+     */
+    protected static function cacheKey(): string
+    {
+        return 'site-settings:'.substr(md5(serialize(static::defaults())), 0, 10);
+    }
+
     public static function allValues(): array
     {
-        return Cache::rememberForever('site-settings', function () {
+        return Cache::rememberForever(static::cacheKey(), function () {
             $stored = static::query()->pluck('value', 'key')->all();
             $out = [];
             foreach (static::defaults() as $group => $defaults) {
@@ -128,6 +137,6 @@ class Setting extends Model
         foreach ($groups as $group => $value) {
             static::query()->updateOrCreate(['key' => $group], ['value' => $value]);
         }
-        Cache::forget('site-settings');
+        Cache::forget(static::cacheKey());
     }
 }
