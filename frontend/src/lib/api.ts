@@ -24,6 +24,7 @@ export interface Car {
   status: string;
   image: ImageSet;
   image_count: number;
+  sold_at?: string | null;
 }
 
 export interface CarDetail extends Car {
@@ -63,6 +64,7 @@ export interface Site {
   reviews: { id: number; name: string; source: string; rating: number; body: string; context: string | null }[];
   faqs: Record<string, { id: number; question: string; answer: string }[]>;
   stock_count: number;
+  recently_sold?: Car[];
 }
 
 export class ApiError extends Error {

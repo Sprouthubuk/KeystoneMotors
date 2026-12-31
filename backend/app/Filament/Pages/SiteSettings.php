@@ -117,6 +117,12 @@ class SiteSettings extends Page
                                 TextInput::make('label')->label('Label')->required(),
                             ])->columns(2)->maxItems(4)->reorderable(),
                         ]),
+                        Section::make('"Recently sold" slideshow')->columns(2)->schema([
+                            Toggle::make('home.sold_show')->label('Show recently sold cars on the home page')
+                                ->helperText('Cars you mark as Sold appear here with a SOLD badge. To hide one, change its status to Draft.')
+                                ->columnSpanFull(),
+                            TextInput::make('home.sold_limit')->label('How many to show')->numeric()->minValue(1)->maxValue(24),
+                        ]),
                     ]),
 
                     Tab::make('About page')->icon(Heroicon::OutlinedUser)->schema([

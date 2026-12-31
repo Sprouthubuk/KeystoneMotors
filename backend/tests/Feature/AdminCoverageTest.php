@@ -90,4 +90,20 @@ class AdminCoverageTest extends TestCase
         }
         $this->getJson('/api/v1/cars/does-not-exist')->assertNotFound();
     }
+
+    public function test_recently_sold_cars_are_listed_on_the_site_api(): void
+    {
+        $sold = Car::query()->take(3)->get();
+        $sold->each(fn (Car $c) => $c->update(['status' => 'sold']));
+
+        $res = $this->getJson('/api/v1/site')->assertOk();
+        $this->assertCount(3, $res->json('recently_sold'));
+        $this->assertSame('Sold', $res->json('recently_sold.0.badge'));
+        $this->assertNotNull($res->json('recently_sold.0.sold_at'));
+        // Sold cars stay out of the showroom.
+        $this->assertNotContains($sold->first()->slug, collect($this->getJson('/api/v1/cars')->json('data'))->pluck('slug'));
+
+        \App\Models\Setting::saveGroups(['home' => array_merge(\App\Models\Setting::allValues()['home'], ['sold_show' => false])]);
+        $this->assertCount(0, $this->getJson('/api/v1/site')->json('recently_sold'));
+    }
 }

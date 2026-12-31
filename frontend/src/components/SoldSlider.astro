@@ -1,0 +1,118 @@
+---
+import CarImage from './CarImage.astro';
+import Icon from './Icon.astro';
+import type { Car } from '../lib/api';
+import { miles, ukDate } from '../lib/format';
+interface Props { cars: Car[] }
+const { cars } = Astro.props;
+---
+{cars.length > 0 && (
+  <section class="sold wrap section" aria-labelledby="sold-title">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow"><span class="bar"></span>Recently sold</div>
+        <h2 id="sold-title" class="display h2">Gone to new homes</h2>
+        <p class="sold__lede">Missed one? Tell us what you're after and we'll keep an eye out for you.</p>
+      </div>
+      <div class="sold__actions">
+        <a href="/contact?subject=Car%20search" class="link-arrow">Find me a car like this <Icon name="arrow" size={16} /></a>
+        {cars.length > 1 && (
+          <div class="sold__nav">
+            <button class="nav-btn" data-sold-prev aria-label="Previous sold cars"><Icon name="left" /></button>
+            <button class="nav-btn" data-sold-next aria-label="Next sold cars"><Icon name="right" /></button>
+          </div>
+        )}
+      </div>
+    </div>
+
+    <ul class="sold__track" data-sold-track role="list">
+      {cars.map((car) => (
+        <li class="sold__card">
+          <div class="sold__media">
+            <CarImage image={car.image} alt={`${car.year} ${car.make} ${car.model}, sold`} />
+            <span class="stamp" aria-hidden="true">Sold</span>
+          </div>
+          <div class="sold__body">
+            <h3 class="sold__title">{car.make} {car.model}</h3>
+            {car.variant && <p class="sold__variant">{car.variant}</p>}
+            <p class="sold__meta">{car.year} · {miles(car.mileage)}{car.sold_at && <span> · Sold {ukDate(car.sold_at)}</span>}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const track = document.querySelector<HTMLElement>('[data-sold-track]');
+    if (!track) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const step = () => (track.firstElementChild as HTMLElement | null)?.getBoundingClientRect().width ?? track.clientWidth;
+    const gap = () => parseFloat(getComputedStyle(track).columnGap) || 0;
+    const atEnd = () => track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+
+    const move = (dir: 1 | -1) => {
+      if (dir === 1 && atEnd()) track.scrollTo({ left: 0, behavior: reduce ? 'auto' : 'smooth' });
+      else if (dir === -1 && track.scrollLeft <= 4) track.scrollTo({ left: track.scrollWidth, behavior: reduce ? 'auto' : 'smooth' });
+      else track.scrollBy({ left: dir * (step() + gap()), behavior: reduce ? 'auto' : 'smooth' });
+    };
+
+    let timer: number | undefined;
+    const stop = () => window.clearInterval(timer);
+    const play = () => {
+      stop();
+      if (!reduce && track.scrollWidth > track.clientWidth + 4) timer = window.setInterval(() => move(1), 4500);
+    };
+
+    document.querySelector('[data-sold-prev]')?.addEventListener('click', () => { move(-1); play(); });
+    document.querySelector('[data-sold-next]')?.addEventListener('click', () => { move(1); play(); });
+    const section = track.closest('section')!;
+    section.addEventListener('mouseenter', stop);
+    section.addEventListener('mouseleave', play);
+    section.addEventListener('focusin', stop);
+    track.addEventListener('touchstart', stop, { passive: true });
+
+    // Only move while the section is on screen.
+    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? play() : stop()));
+    io.observe(track);
+    document.addEventListener('astro:before-swap', () => { stop(); io.disconnect(); }, { once: true });
+  });
+</script>
+
+<style>
+  .sold__lede { margin: 0; color: var(--muted); max-width: 52ch; }
+  .sold__actions { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .sold__nav { display: flex; gap: 10px; }
+  .nav-btn { width: 46px; height: 46px; border-radius: 50%; border: 1px solid #45454c; background: transparent; color: var(--silver); cursor: pointer; display: grid; place-items: center; transition: border-color 0.3s, color 0.3s; }
+  .nav-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .nav-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  @media (max-width: 520px) { .sold__nav { display: none; } }
+
+  .sold__track {
+    list-style: none; margin: 0; padding: 0 0 4px;
+    display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * 20px) / 4); column-gap: 20px;
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
+  }
+  .sold__track::-webkit-scrollbar { display: none; }
+  @media (max-width: 1100px) { .sold__track { grid-auto-columns: calc((100% - 2 * 20px) / 3); } }
+  @media (max-width: 800px) { .sold__track { grid-auto-columns: calc((100% - 20px) / 2.15); } }
+  @media (max-width: 520px) { .sold__track { grid-auto-columns: 80%; column-gap: 14px; } }
+
+  .sold__card { scroll-snap-align: start; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+  .sold__media { position: relative; aspect-ratio: 4 / 3; background: var(--panel-2); overflow: hidden; }
+  .sold__media :global(img) { filter: saturate(0.55) brightness(0.78); }
+  .stamp {
+    position: absolute; left: 50%; top: 50%; translate: -50% -50%; rotate: -10deg;
+    font-family: var(--display); font-style: italic; font-weight: 800; font-size: clamp(20px, 2.2vw, 28px);
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold);
+    border: 3px solid var(--gold); border-radius: 6px; padding: 2px 16px 2px 12px;
+    background: rgba(11, 11, 12, 0.55); box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.8);
+  }
+  .sold__body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 4px; }
+  .sold__title { margin: 0; font-family: var(--display); font-style: italic; font-weight: 800; font-size: 19px; line-height: 1.1; text-transform: uppercase; color: var(--silver); }
+  .sold__variant { margin: 0; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sold__meta { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) { .sold__track { scroll-behavior: auto; } }
+</style>

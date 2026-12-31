@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import BuySell from '../components/BuySell.astro';
 import CarCard from '../components/CarCard.astro';
 import ReviewSlider from '../components/ReviewSlider.astro';
+import SoldSlider from '../components/SoldSlider.astro';
 import Icon from '../components/Icon.astro';
 import { getSite, getCars } from '../lib/api';
 
@@ -114,6 +115,8 @@ const hero = home.hero_image;
       <ReviewSlider reviews={site.reviews} />
     </section>
   )}
+
+  <SoldSlider cars={site.recently_sold ?? []} />
 
   <section class="warranty-band">
     <div class="wrap warranty-band__inner">

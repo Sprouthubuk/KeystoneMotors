@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Resources\CarData;
 use App\Http\Controllers\Controller;
 use App\Models\Car;
 use App\Models\Faq;
@@ -35,6 +36,10 @@ class SiteController extends Controller
             'reviews' => Review::query()->where('is_published', true)->orderBy('sort_order')->get(['id', 'name', 'source', 'rating', 'body', 'context']),
             'faqs' => Faq::query()->where('is_published', true)->orderBy('sort_order')->get(['id', 'page', 'question', 'answer'])->groupBy('page'),
             'stock_count' => Car::query()->public()->count(),
+            'recently_sold' => ($s['home']['sold_show'] ?? true)
+                ? CarData::collection(Car::query()->where('status', 'sold')->orderByDesc('sold_at')->orderByDesc('updated_at')
+                    ->limit(max(1, min(24, (int) ($s['home']['sold_limit'] ?? 10))))->get())
+                : [],
         ])->setPublic()->setMaxAge(0)->setSharedMaxAge(30);
     }
 }

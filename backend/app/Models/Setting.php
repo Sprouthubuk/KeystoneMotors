@@ -59,6 +59,8 @@ class Setting extends Model
                     ['value' => '3', 'label' => 'Months\' warranty included'],
                     ['value' => 'P/X', 'label' => 'Part exchange welcome'],
                 ],
+                'sold_show' => true,
+                'sold_limit' => 10,
             ],
             'about' => [
                 'heading' => 'Quality used cars,',
